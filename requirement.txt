@@ -1,0 +1,8 @@
+python==3.12
+torch==2.3.1
+streamlit==1.36.0
+chromdb==0.6.3
+sentence-transformers==3.4.1
+numpy==1.26.4
+
+conda create -n my-ollama-env python=3.12 streamlit=1.36.0 chromadb=0.6.3 sentence-transformers=3.4.1 pytorch=2.3.1 cudatoolkit=11.8 numpy=1.26.4 -c conda-forge -c pytorch

@@ -1,0 +1,94 @@
+# ollama : http://localhost:11434/
+# open-wenui : http://localhost:3000/
+# pgAdmin(postgres) : http://localhost:5050/
+# chromadb : http://localhost:8001/
+# 激活虚拟环境 ：source venv/bin/activate
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - 11434:11434
+    volumes:
+      - ollama:/root/.ollama
+    
+    container_name: ollama
+    tty: true
+    restart: unless-stopped
+    
+  open-webui:
+    image: ghcr.nju.edu.cn/open-webui/open-webui:main
+    container_name: open-webui
+    depends_on:
+      - ollama
+      - postgres
+      - rag-middleware
+    ports:
+      - "3000:8080"
+    environment:
+      OLLAMA_BASE_URL: "http://rag-middleware:5000" # 中间件地址
+      WEBUI_SECRET_KEY: ""
+      DATABASE_URL: "postgresql://postgres:password@postgres:5432/openwebui_db"
+    volumes:
+      - open-webui:/app/backend/data    
+    restart: always
+
+  postgres:
+    image: postgres:14
+    container_name: openwebui_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: openwebui_db
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: chromadb
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "TRUE"
+    restart: unless-stopped
+    
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: password
+    restart: unless-stopped
+
+  rag-middleware:
+    build: ./rag-middleware
+    container_name: rag-middleware
+    ports:
+      - "5000:5000"
+    volumes:
+      - ~/桌面/my-ollama-project:/app/models
+      - ~/桌面/my-ollama-project/rag-middleware/middleware.py:/app/middleware.py 
+    environment:
+      - DOCKER_ENV=true
+    depends_on:
+      - chromadb
+      - ollama
+    restart: unless-stopped
+
+
+volumes:
+  ollama: 
+  open-webui:
+  chroma_data:
+  postgres_data:
+  pgadmin_data:
+ 
